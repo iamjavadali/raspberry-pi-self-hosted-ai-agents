@@ -1,0 +1,56 @@
+# Install Ollama on Host Machine
+
+	curl -fsSL https://ollama.com/install.sh | sh
+
+# Edit Systemctl config file for Ollama to
+	sudo systemctl edit ollama
+
+# Add this into the file to allow Ollama to listen on public network so n8n can find it and communicate with it
+
+	[Service]
+	Environment="OLLAMA_CONTEXT_LENGTH=4096"
+	Environment="OLLAMA_HOST=0.0.0.0:11434"
+
+# Restart Ollama service
+	sudo systemctl restart ollama
+
+# Pull Ollama Models to run on your local machine
+	Example: 
+	ollama pull smollm2:135m
+  	ollama pull lfm2.5-thinking
+  	ollama pull gemma3:270m
+  	ollama pull functiongemma
+  	ollama pull qwen3:0.6b
+  	ollama pull qwen3:4b-q4_K_M
+
+# To Run the n8n Postgres & Cloudflared Tunnel stack
+
+	mkdir n8n-postgres-cloudflare
+	cd n8n-postgres-cloudfare
+	touch docker-compose.yml .env
+
+# Copy over content from docker compose and dot.env.txt file to the appropiate files and update POSTGRES_USER, POSTGRES_PASSWORD, N8N_HOST, WEBHOOK_URL, N8N_EDITOR_BASE_URL, N8N_ENCRYPTION_KEY, and TUNNEL_TOKEN values within the .env file. 
+
+# Please use the same domain for N8N_HOST, WEBHOOK_URL & N8N_EDITOR_BASE_URL.
+	Example: 
+	N8N_HOST=n8n.yourdomain.com
+	WEBHOOK_URL=https://n8n.yourdomain.com/
+	N8N_EDITOR_BASE_URL=https://n8n.yourdomain.com
+
+# Please use your generated token from cloudflared in TUNNEL_TOKEN
+
+# Spin up app stack
+	docker compose up -d
+
+# In cloudflared tunnels add published application routes
+	Published application routes: n8n.yourdomain.com
+	Path: *
+	Service: http://n8n:5678
+
+# Access your n8n via web browser for intial setup
+	n8n.yourdomain.com
+
+
+
+# For filewall blocking ollama to n8n on docker use this in terminal of host machine
+	sudo iptables -I INPUT 1 -p tcp -s 172.20.0.0/16 --dport 11434 -j ACCEPT

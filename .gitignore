@@ -1,0 +1,41 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.csr
+*.ovpn
+
+# Cloudflare / local config
+cloudflared/
+*.tunnel.json
+
+# Logs
+*.log
+logs/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python cache (common when adding automation scripts)
+__pycache__/
+*.pyc
+
+# Node / tooling
+node_modules/
+coverage/
+
+# Docker overrides and temp files
+docker-compose.override.yml
+*.bak
+*.tmp
+*.temp
