@@ -80,13 +80,16 @@ Environment="OLLAMA_CONTEXT_LENGTH=4096"
 Environment="OLLAMA_HOST=0.0.0.0:11434"
 ```
 
+OLLAMA_CONTEXT_LENGTH can be changed based on the raspberry pi RAM you are using. 
+For 8GB RAM or VRAM use OLLAMA_CONTEXT_LENGTH=8192
+
 Restart Ollama:
 
 ```bash
 sudo systemctl restart ollama
 ```
 
-### 4) Pull one or more models
+### 4) Pull one or more models. You can find more models from https://ollama.com/search
 
 Examples:
 
@@ -158,13 +161,13 @@ Adjust the source CIDR to match your Docker network if needed.
 
 ## Image version pinning
 
-This stack now pins exact image tags instead of floating tags:
+This stack pins exact image tags instead of floating tags, feel free to change to :latest if these tags become outdated:
 
 - `postgres:16.13-alpine`
 - `docker.n8n.io/n8nio/n8n:2.10.4`
 - `cloudflare/cloudflared:2026.2.0`
 
-That makes deployments more reproducible and avoids surprise breakage from `latest` or `stable`. Update these tags intentionally after testing.
+
 
 ## Healthchecks
 
@@ -239,10 +242,6 @@ docker compose up -d
 - Back up both PostgreSQL and `n8n_data`, because n8n stores encryption-related app data under `/home/node/.n8n`
 - Do not rotate `N8N_ENCRYPTION_KEY` casually or old encrypted credentials may become unreadable
 
-## Suggested next improvements
-
-- Add a sample n8n workflow for Ollama chat automation
-- Add CI validation for Compose syntax and Markdown linting
 
 ## Contributing
 
