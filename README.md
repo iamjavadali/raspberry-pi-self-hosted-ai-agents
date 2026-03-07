@@ -1,4 +1,4 @@
-# Raspberry Pi AI Agents Stack
+# Raspberry Pi Self-Hosted AI Agents
 
 Self-hosted AI automation stack for Raspberry Pi using **Ollama**, **n8n**, **PostgreSQL**, and **Cloudflare Tunnel** with Docker Compose.
 
@@ -10,6 +10,8 @@ This repository helps you run local Ollama models on a Raspberry Pi host and con
 - **n8n** for workflow automation
 - **PostgreSQL 16** as the n8n database
 - **cloudflared** for secure public access to n8n without opening inbound ports directly
+- Pinned container image versions for more reproducible deployments
+- Healthchecks for PostgreSQL and n8n
 - A starter Docker Compose stack and environment template
 
 ## Architecture
@@ -50,8 +52,8 @@ This repository helps you run local Ollama models on a Raspberry Pi host and con
 ### 1) Clone the repository
 
 ```bash
-git clone https://github.com/iamjavadali/raspberry-pi-ai-agents-stack.git
-cd raspberry-pi-ai-agents-stack
+git clone https://github.com/iamjavadali/raspberry-pi-self-hosted-ai-agents.git
+cd raspberry-pi-self-hosted-ai-agents
 ```
 
 ### 2) Create your environment file
@@ -154,11 +156,91 @@ Adjust the source CIDR to match your Docker network if needed.
 - Keep public exposure limited to n8n through Cloudflare Tunnel
 - Prefer private/internal network exposure for Ollama whenever possible
 
+## Image version pinning
+
+This stack now pins exact image tags instead of floating tags:
+
+- `postgres:16.13-alpine`
+- `docker.n8n.io/n8nio/n8n:2.10.4`
+- `cloudflare/cloudflared:2026.2.0`
+
+That makes deployments more reproducible and avoids surprise breakage from `latest` or `stable`. Update these tags intentionally after testing.
+
+## Healthchecks
+
+This stack includes healthchecks for:
+
+- `postgres` using `pg_isready`
+- `n8n` using the built-in `/healthz` endpoint
+
+`cloudflared` is pinned and starts only after n8n is healthy, but this repo does not add an in-container cloudflared healthcheck because the image is minimal and the tunnel state is better validated from logs and Cloudflare Tunnel status.
+
+## Backup and restore
+
+Your persistent data lives in two Docker named volumes:
+
+- `postgres_data`
+- `n8n_data`
+
+### Back up PostgreSQL with `pg_dump`
+
+Create a logical backup from the running container:
+
+```bash
+docker exec -t n8n-postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" > postgres-backup.sql
+```
+
+Restore it later:
+
+```bash
+cat postgres-backup.sql | docker exec -i n8n-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+```
+
+### Back up the PostgreSQL data volume directly
+
+Stop the stack first for a cleaner file-level backup:
+
+```bash
+docker compose down
+docker run --rm -v postgres_data:/volume -v "$PWD":/backup alpine sh -c "tar czf /backup/postgres_data.tar.gz -C /volume ."
+```
+
+Restore it:
+
+```bash
+docker run --rm -v postgres_data:/volume -v "$PWD":/backup alpine sh -c "rm -rf /volume/* && tar xzf /backup/postgres_data.tar.gz -C /volume"
+```
+
+### Back up the n8n data volume
+
+Stop the stack first so the volume contents are consistent:
+
+```bash
+docker compose down
+docker run --rm -v n8n_data:/volume -v "$PWD":/backup alpine sh -c "tar czf /backup/n8n_data.tar.gz -C /volume ."
+```
+
+Restore it:
+
+```bash
+docker run --rm -v n8n_data:/volume -v "$PWD":/backup alpine sh -c "rm -rf /volume/* && tar xzf /backup/n8n_data.tar.gz -C /volume"
+```
+
+### Bring the stack back up
+
+```bash
+docker compose up -d
+```
+
+### Backup advice
+
+- Test restores before trusting backups
+- Keep encrypted off-device copies of backups
+- Back up both PostgreSQL and `n8n_data`, because n8n stores encryption-related app data under `/home/node/.n8n`
+- Do not rotate `N8N_ENCRYPTION_KEY` casually or old encrypted credentials may become unreadable
+
 ## Suggested next improvements
 
-- Add healthchecks to `docker-compose.yml`
-- Pin image versions instead of relying on floating tags for production deployments
-- Add backup instructions for PostgreSQL and n8n data volumes
 - Add a sample n8n workflow for Ollama chat automation
 - Add CI validation for Compose syntax and Markdown linting
 

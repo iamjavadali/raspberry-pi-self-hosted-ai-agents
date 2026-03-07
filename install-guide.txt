@@ -54,3 +54,21 @@
 
 # For filewall blocking ollama to n8n on docker use this in terminal of host machine
 	sudo iptables -I INPUT 1 -p tcp -s 172.20.0.0/16 --dport 11434 -j ACCEPT
+
+
+# Backup your persistent data regularly
+
+# PostgreSQL logical backup
+	docker exec -t n8n-postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" > postgres-backup.sql
+
+# Stop stack before file-level volume backups
+	docker compose down
+
+# PostgreSQL volume backup
+	docker run --rm -v postgres_data:/volume -v "$PWD":/backup alpine sh -c "tar czf /backup/postgres_data.tar.gz -C /volume ."
+
+# n8n volume backup
+	docker run --rm -v n8n_data:/volume -v "$PWD":/backup alpine sh -c "tar czf /backup/n8n_data.tar.gz -C /volume ."
+
+# Start the stack again
+	docker compose up -d
